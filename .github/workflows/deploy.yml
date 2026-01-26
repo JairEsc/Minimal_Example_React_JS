@@ -1,0 +1,40 @@
+name: Deploy a GitHub Pages
+
+on:
+  push:
+    branches: ["main"] # Se activa al subir cambios a main
+
+permissions:
+  contents: read
+  pages: write      # Permiso para escribir en el hosting de Pages
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4 # 1. Baja tu código
+      
+      - uses: actions/setup-node@v4 # 2. Prepara Node.js
+        with:
+          node-version: 20
+          cache: 'npm'
+          
+      - run: npm install          # 3. Instala Leaflet, React, etc.
+      - run: npm run build        # 4. Crea la carpeta 'dist'
+      
+      # 5. Toma la carpeta 'dist' y la prepara para subirla
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: './dist'
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # 6. Publica el contenido en los servidores de GitHub
+      - id: deployment
+        uses: actions/deploy-pages@v4
